@@ -10,6 +10,7 @@ from rest_tools.client import RestClient
 from wipac_dev_tools.timing_tools import IntervalTimer
 
 from . import starter, stopper
+from .input_files import InputFileError
 from ..condor_tools import get_schedd
 from ..config import ENV, WMS_URL_V_PREFIX
 
@@ -220,7 +221,7 @@ async def start_all(
             )
         except starter.TaskforceNotToBeStarted:
             continue  # do not sleep, ask for next TF
-        except htcondor.HTCondorInternalError as e:
+        except (htcondor.HTCondorInternalError, InputFileError) as e:
             LOGGER.error(e)
             await EWMSCaller.notify_failed_condor_submit(
                 ewms_rc,

@@ -1,5 +1,6 @@
 """For starting EWMS taskforce workers on an HTCondor cluster."""
 
+import asyncio
 import logging
 import shlex
 from pathlib import Path
@@ -9,6 +10,7 @@ import htcondor  # type: ignore[import-untyped]
 import humanfriendly  # type: ignore[import-untyped]
 from rest_tools.client import RestClient
 
+from .input_files import localize_input_files
 from ..condor_tools import get_schedd
 from ..config import (
     DEFAULT_CONDOR_REQUIREMENTS,
@@ -43,9 +45,7 @@ async def is_taskforce_still_pending_starter(
 
 def write_envfile(taskforce_uuid: str, env_vars: dict) -> Path:
     """Construct the envfile to be transferred."""
-    envfile = (
-        Path(TaskforceDirLogic.create(taskforce_uuid)) / "ewms_htcondor_envfile.sh"
-    )
+    envfile = TaskforceDirLogic.create(taskforce_uuid) / TaskforceDirLogic.envfile_name
 
     def to_envval(val: Any) -> str:
         """Convert an arbitrary value to a string to be used as an environment variable."""
@@ -293,6 +293,15 @@ async def start(
     Returns attrs for sending to EWMS.
     """
     LOGGER.info(f"Starting {n_workers} EWMS taskforce workers on {get_schedd()}")
+
+    # download input files that workers can't fetch themselves
+    # -> in a thread, so a slow download doesn't block the watcher
+    pilot_config = {
+        **pilot_config,
+        "input_files": await asyncio.to_thread(  # -> InputFileError (let it raise)
+            localize_input_files, taskforce_uuid, pilot_config["input_files"]
+        ),
+    }
 
     # prep
     submit_dict, output_subdir = make_condor_job_description(

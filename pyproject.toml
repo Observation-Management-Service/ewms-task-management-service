@@ -8,6 +8,8 @@
 dependencies = [
     'htcondor<24.0.0',
     'humanfriendly',
+    'requests',
+    'urllib3',
     'wipac-dev-tools',
     'wipac-rest-tools[telemetry]',
 ]

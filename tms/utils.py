@@ -68,6 +68,7 @@ class TaskforceDirLogic:
 
     parent = ENV.JOB_EVENT_LOG_DIR
     prefix = "ewms-taskforce-"
+    envfile_name = "ewms_htcondor_envfile.sh"
 
     @staticmethod
     def create(taskforce_uuid: str) -> Path:
