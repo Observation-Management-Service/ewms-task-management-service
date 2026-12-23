@@ -166,3 +166,8 @@ cython_debug/
 tms-*env
 envfile
 apptainer_container_symlink
+
+# Temporary planning files
+PLAN.md
+HANDOFF.md
+REVIEW.md

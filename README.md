@@ -13,7 +13,7 @@ EWMS's Task Management Service (TMS): The HTCondor Interface
     <dt><sub>Keywords</sub></dt>
     <dd><sub>WIPAC&nbsp;&nbsp;·&nbsp;&nbsp;IceCube&nbsp;&nbsp;·&nbsp;&nbsp;Observation Management Service&nbsp;&nbsp;·&nbsp;&nbsp;Event Workflow Management System&nbsp;&nbsp;·&nbsp;&nbsp;EWMS&nbsp;&nbsp;·&nbsp;&nbsp;task&nbsp;&nbsp;·&nbsp;&nbsp;Task Management Service</sub></dd>
     <dt><sub>URLs</sub></dt>
-    <dd><sub><a href='https://github.com/Observation-Management-Service/ewms-task-management-service'>Homepage</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/Observation-Management-Service/ewms-task-management-service/issues'>Tracker</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/Observation-Management-Service/ewms-task-management-service'>Source</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://observation-management-service.github.io/ewms-docs/internal/tms.html'>Documentation</a></sub></dd>
+    <dd><sub><a href='https://observation-management-service.github.io/ewms-docs/internal/tms.html'>Documentation</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/Observation-Management-Service/ewms-task-management-service'>Homepage</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/Observation-Management-Service/ewms-task-management-service'>Source</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/Observation-Management-Service/ewms-task-management-service/issues'>Tracker</a></sub></dd>
 </dl>
 
 <br>
@@ -59,7 +59,29 @@ JOB_EVENT_LOG_DIR="/.../tms-prod/jobs"
 
 TMS_ENV_VARS_AND_VALS_ADD_TO_PILOT="_EWMS_PILOT_APPTAINER_BUILD_WORKDIR=/srv/var_tmp/"
 TMS_WATCHER_INTERVAL="15"
+
+TMS_INPUT_DOWNLOAD_HOSTS="data.example.com files.example.com"
 ```
+
+### Downloading Input Files from Firewalled Hosts
+
+By default, each HTCondor worker fetches a taskforce's `http(s)://` input files itself. This fails if workers can't reach the host. For hosts listed in `TMS_INPUT_DOWNLOAD_HOSTS`, the TMS instead downloads each file once per taskforce, to `ewms-taskforce-<uuid>/inputs/` in `JOB_EVENT_LOG_DIR`, and HTCondor transfers it to the workers as a local file. Workers still fetch URLs on all other hosts.
+
+| Environment variable           | Default           | Meaning                                                                            |
+|--------------------------------|-------------------|------------------------------------------------------------------------------------|
+| `TMS_INPUT_DOWNLOAD_HOSTS`     | _(none)_          | Space-separated hostnames, matched exactly. Redirects must also stay on this list. |
+| `TMS_INPUT_DOWNLOAD_TIMEOUT`   | `600` (10 min)    | Seconds allowed per file, including retries.                                       |
+| `TMS_INPUT_DOWNLOAD_MAX_BYTES` | `1073741824` (1 GiB) | Maximum size per file.                                                          |
+
+If a file can't be downloaded, the TMS reports to the WMS that the taskforce failed to start. This includes when two input files have the same name, because all input files share one directory on the worker.
+
+Things to consider:
+
+- **Access:** anyone who can submit a workflow can have the TMS fetch any URL on a listed host and send the file to workers outside the firewall. List only hosts where this is acceptable.
+- **Pre-signed URLs:** these work, but must still be valid when the TMS starts the taskforce. Query strings are removed from the download logs and errors, because they contain the signature.
+- **AP load:** the AP sends every downloaded file to every worker, and HTCondor's `MAX_TRANSFER_INPUT_MB` applies.
+- **Delays:** taskforces are started and stopped one at a time, so a slow download delays the others.
+- **Disk:** downloads are kept, then archived and deleted, along with the rest of the taskforce's directory.
 
 ## How to Update in Production
 

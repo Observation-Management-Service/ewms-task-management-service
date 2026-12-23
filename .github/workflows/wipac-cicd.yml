@@ -26,7 +26,8 @@ env:
   JOB_EVENT_LOG_MODIFICATION_EXPIRY: 5
   #
   # url pointing to remote helper scripts — versioned!
-  CI_SCRIPT_URL_INSTALL_APPTAINER: https://raw.githubusercontent.com/WIPACrepo/wipac-dev-tools/refs/tags/v1.17.8/resources/apptainer/install-apptainer.sh
+  APPTAINER_VERSION: "v1.6.1"
+  CI_SCRIPT_URL_INSTALL_APPTAINER: https://raw.githubusercontent.com/WIPACrepo/wipac-dev-tools/refs/tags/v1.21.1/resources/apptainer/install-apptainer.sh
 
 
 jobs:
@@ -161,10 +162,11 @@ jobs:
           tags: ${{ env.DOCKER_IMAGE_NAME }}:local
           load: true
       - name: install apptainer
-        run: |
-          set -euo pipefail
-          curl -fsSL "$CI_SCRIPT_URL_INSTALL_APPTAINER" -o install-apptainer.sh && chmod +x install-apptainer.sh
-          ./install-apptainer.sh --sif yes  # we will run .sif files
+        run: curl -fLo /tmp/apptainer.deb "https://github.com/apptainer/apptainer/releases/download/v1.6.1/apptainer_1.6.1-trixie+_$(dpkg --print-architecture).deb" && sudo apt-get install -y /tmp/apptainer.deb && rm /tmp/apptainer.deb
+        #run: |
+        #  set -euo pipefail
+        #  curl -fsSL "$CI_SCRIPT_URL_INSTALL_APPTAINER" -o install-apptainer.sh && chmod +x install-apptainer.sh
+        #  ./install-apptainer.sh --sif yes  # we will run .sif files
       - name: build apptainer image (.sif)
         run: |
           set -euo pipefail

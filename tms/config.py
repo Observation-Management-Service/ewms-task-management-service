@@ -91,6 +91,13 @@ class EnvConfig:
         10
     )
 
+    # Input files (URLs) on these hosts are downloaded by the TMS, then transferred to the
+    # workers by HTCondor. Workers fetch URLs on any other host themselves.
+    # ex: "data.example.com files.example.com"
+    TMS_INPUT_DOWNLOAD_HOSTS: list[str] = dc.field(default_factory=list)
+    TMS_INPUT_DOWNLOAD_TIMEOUT: int = 60 * 10  # 10 mins -- per file, includes retries
+    TMS_INPUT_DOWNLOAD_MAX_BYTES: int = 1024**3  # 1 GiB -- per file
+
     CVMFS_PILOT_PATH: str = (
         "/cvmfs/icecube.opensciencegrid.org/containers/ewms/observation-management-service/ewms-pilot"
     )
