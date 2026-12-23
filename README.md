@@ -89,7 +89,7 @@ The TMS sets `EWMS_PILOT_INPUT_FILES`, a JSON list of the names of the taskforce
 
 - For a URL, the name is the last segment of its path, without the query string.
 - Users can't set this variable; the TMS overrides any value they give.
-- Input directories given with a trailing `/` are transferred but not listed, because HTCondor transfers only their contents.
+- Directories are not valid input files. If one is given, the TMS reports to the WMS that the taskforce failed to start.
 
 ## How to Update in Production
 

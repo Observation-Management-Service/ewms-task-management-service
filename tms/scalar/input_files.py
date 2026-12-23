@@ -87,12 +87,22 @@ def _sandbox_name(input_file: str) -> str:
 def get_sandbox_names(input_files: list[str]) -> list[str]:
     """Return the names to give the pilot, so it can share the files with containers.
 
-    Excludes:
-      - directories given with a trailing '/', since HTCondor transfers only their contents
-      - the envfile, since it holds secrets that containers should not see
+    Directories are invalid. The envfile is excluded, since it holds secrets that
+    containers should not see.
     """
-    names = dict.fromkeys(map(_sandbox_name, input_files))  # unique, keeps order
-    return [n for n in names if n and n != TaskforceDirLogic.envfile_name]
+    names = []
+    for input_file in input_files:
+        name = _sandbox_name(input_file)
+        is_url = "://" in input_file
+        # NOTE: 'isdir()' is false for any path that the TMS's container can't see
+        if name in ("", ".", "..") or (not is_url and os.path.isdir(input_file)):
+            raise InputFileError(
+                "input file is a directory or has no file name: "
+                f"{_redact(input_file) if is_url else input_file}"
+            )
+        if name != TaskforceDirLogic.envfile_name and name not in names:
+            names.append(name)
+    return names
 
 
 def _open_url(session: requests.Session, url: str) -> requests.Response:

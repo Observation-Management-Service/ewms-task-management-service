@@ -218,7 +218,6 @@ def test_bad_names(tf: str, base: str, files: list[str]) -> None:
         ([], []),
         (["foo", "/bar/baz"], ["foo", "baz"]),
         (["https://example.com/a/b.json?x=1/2", "osdf:///x/y"], ["b.json", "y"]),
-        (["some/dir", "contents/of/", "http://example.com"], ["dir"]),
         (["a/same", "b/same"], ["same"]),
         (["foo", f"/x/{TaskforceDirLogic.envfile_name}"], ["foo"]),
     ],
@@ -234,6 +233,16 @@ def test_pilot_input_files(tf: str, files: list[str], names: list[str]) -> None:
         tf, pilot_config, taskforce["worker_config"], n_workers=1
     )
     assert read_pilot_input_files(tf) == names
+
+
+@pytest.mark.parametrize(
+    "bad", ["some/dir/", "/", "..", "{tmp}", "http://example.com", "osdf:///a/b/?x=1"]
+)
+def test_directories_are_invalid(tmp_path: Any, bad: str) -> None:
+    """Directories are rejected, whether or not they have a trailing slash."""
+    with pytest.raises(InputFileError, match="directory") as exc:
+        input_files.get_sandbox_names(["ok", bad.replace("{tmp}", str(tmp_path))])
+    assert "x=1" not in str(exc.value)
 
 
 def test_malformed_url() -> None:
