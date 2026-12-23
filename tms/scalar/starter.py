@@ -1,6 +1,7 @@
 """For starting EWMS taskforce workers on an HTCondor cluster."""
 
 import asyncio
+import json
 import logging
 import shlex
 from pathlib import Path
@@ -10,7 +11,7 @@ import htcondor  # type: ignore[import-untyped]
 import humanfriendly  # type: ignore[import-untyped]
 from rest_tools.client import RestClient
 
-from .input_files import localize_input_files
+from .input_files import get_sandbox_names, localize_input_files
 from ..condor_tools import get_schedd
 from ..config import (
     DEFAULT_CONDOR_REQUIREMENTS,
@@ -180,6 +181,11 @@ def make_condor_job_description(
     }
     for k, v in pilot_envvar_defaults.items():
         pilot_config["environment"].setdefault(k, v)  # does not override
+    # tell the pilot which files in its working directory are the user's input files
+    # -> always override: only the TMS knows what is being transferred
+    pilot_config["environment"]["EWMS_PILOT_INPUT_FILES"] = json.dumps(
+        get_sandbox_names(pilot_config["input_files"])
+    )
     envfile = write_envfile(taskforce_uuid, pilot_config["environment"])
     pilot_config["input_files"].append(str(envfile))
 

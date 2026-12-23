@@ -83,6 +83,14 @@ Things to consider:
 - **Delays:** taskforces are started and stopped one at a time, so a slow download delays the others.
 - **Disk:** downloads are kept, then archived and deleted, along with the rest of the taskforce's directory.
 
+### Using Input Files in Containers
+
+The TMS sets `EWMS_PILOT_INPUT_FILES`, a JSON list of the names of the taskforce's input files, for example `["startup.json"]`. The pilot uses it to put those files in the data hub, where the init and task containers can read them at `{{DATA_HUB}}/<name>`. This requires a pilot version that supports `EWMS_PILOT_INPUT_FILES`.
+
+- For a URL, the name is the last segment of its path, without the query string.
+- Users can't set this variable; the TMS overrides any value they give.
+- Input directories given with a trailing `/` are transferred but not listed, because HTCondor transfers only their contents.
+
 ## How to Update in Production
 
 Use the helper script, [update_tms_image_symlink.sh](resources/systemd/update_tms_image_symlink.sh), to roll out a new TMS version on an HTCondor Access Point (AP) using systemd:

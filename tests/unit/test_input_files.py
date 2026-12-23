@@ -1,7 +1,9 @@
 """Unit tests for downloading input files."""
 
 import dataclasses as dc
+import json
 import logging
+import shlex
 import threading
 import time
 import uuid
@@ -13,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from tms.config import ENV
-from tms.scalar import input_files, scalar
+from tms.scalar import input_files, scalar, starter
 from tms.scalar.input_files import InputFileError, localize_input_files
 from tms.utils import TaskforceDirLogic
 
@@ -207,6 +209,48 @@ def test_bad_names(tf: str, base: str, files: list[str]) -> None:
 
 
 ########################################################################################
+# telling the pilot
+
+
+@pytest.mark.parametrize(
+    "files,names",
+    [
+        ([], []),
+        (["foo", "/bar/baz"], ["foo", "baz"]),
+        (["https://example.com/a/b.json?x=1/2", "osdf:///x/y"], ["b.json", "y"]),
+        (["some/dir", "contents/of/", "http://example.com"], ["dir"]),
+        (["a/same", "b/same"], ["same"]),
+        (["foo", f"/x/{TaskforceDirLogic.envfile_name}"], ["foo"]),
+    ],
+)
+def test_pilot_input_files(tf: str, files: list[str], names: list[str]) -> None:
+    """The envfile lists the names as they'll be on the worker, whatever the user set."""
+    taskforce = make_taskforce(tf, "")
+    pilot_config = taskforce["pilot_config"]
+    pilot_config["input_files"] = files
+    pilot_config["environment"]["EWMS_PILOT_INPUT_FILES"] = '["user-value"]'
+
+    starter.make_condor_job_description(
+        tf, pilot_config, taskforce["worker_config"], n_workers=1
+    )
+    assert read_pilot_input_files(tf) == names
+
+
+def test_malformed_url() -> None:
+    """A URL that can't be parsed is reported, instead of crashing the TMS."""
+    with pytest.raises(InputFileError, match="malformed"):
+        input_files.get_sandbox_names(["https://[bad/f"])
+
+
+def read_pilot_input_files(tf: str) -> Any:
+    """Read the value from the envfile."""
+    envfile = TaskforceDirLogic.create(tf) / TaskforceDirLogic.envfile_name
+    prefix = "export EWMS_PILOT_INPUT_FILES="
+    (line,) = [ln for ln in envfile.read_text().splitlines() if ln.startswith(prefix)]
+    return json.loads(shlex.split(line.removeprefix(prefix))[0])
+
+
+########################################################################################
 # integration with the starter
 
 
@@ -263,3 +307,4 @@ async def test_start_all(tf: str, base: str, monkeypatch: pytest.MonkeyPatch) ->
         str(inputs_dir(tf) / "f"),
         str(TaskforceDirLogic.create(tf) / TaskforceDirLogic.envfile_name),
     ]
+    assert read_pilot_input_files(tf) == ["f"]

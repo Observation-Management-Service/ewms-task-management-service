@@ -73,9 +73,26 @@ def _is_downloadable(url: str) -> bool:
 
 
 def _sandbox_name(input_file: str) -> str:
-    """Return the name the file will have in the job's (flat) sandbox."""
-    path = urlsplit(input_file).path if "://" in input_file else input_file
+    """Return the name the file will have in the job's (flat) sandbox.
+
+    For URLs, HTCondor also ignores the query string when naming the file.
+    """
+    try:
+        path = urlsplit(input_file).path if "://" in input_file else input_file
+    except ValueError:
+        raise InputFileError("input file URL is malformed") from None
     return path.rsplit("/", maxsplit=1)[-1]
+
+
+def get_sandbox_names(input_files: list[str]) -> list[str]:
+    """Return the names to give the pilot, so it can share the files with containers.
+
+    Excludes:
+      - directories given with a trailing '/', since HTCondor transfers only their contents
+      - the envfile, since it holds secrets that containers should not see
+    """
+    names = dict.fromkeys(map(_sandbox_name, input_files))  # unique, keeps order
+    return [n for n in names if n and n != TaskforceDirLogic.envfile_name]
 
 
 def _open_url(session: requests.Session, url: str) -> requests.Response:
