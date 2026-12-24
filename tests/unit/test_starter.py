@@ -34,6 +34,7 @@ async def test_000(htcs_mock: MagicMock, itsps_mock: AsyncMock) -> None:
     envlist = [
         "EWMS_PILOT_HTCHIRP=True",
         "EWMS_PILOT_HTCHIRP_DEST=JOB_EVENT_LOG",
+        """EWMS_PILOT_INPUT_FILES='["foofile", "barfile"]'""",
         "abc=932",
         "def=True",
     ]
